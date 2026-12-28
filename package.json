@@ -1,0 +1,14 @@
+{
+  "name": "verity-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local prototype for clarifying requirements and verifying structured results against source data.",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node tests/workflow.cjs && node tests/recheck.cjs"
+  },
+  "devDependencies": {
+    "lucide": "1.8.0",
+    "playwright": "1.62.1"
+  }
+}
