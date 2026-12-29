@@ -6,7 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createVerifier } from '../agent/contracts.mjs';
 
-const client = new Client({ name: 'verity-acceptance', version: '0.2.0' });
+const client = new Client({ name: 'verity-acceptance', version: '0.3.0' });
 const server = fileURLToPath(new URL('../agent/server.mjs', import.meta.url));
 before(() => client.connect(new StdioClientTransport({ command: process.execPath, args: [server] })));
 after(() => client.close());
@@ -19,6 +19,7 @@ async function call(name, input) {
 }
 const prepare = input => call('verity_prepare', input);
 const verify = (contract_id, output) => call('verity_verify', { contract_id, output });
+const guide = () => JSON.parse(readFileSync(new URL('../examples/guide.json', import.meta.url), 'utf8'));
 
 test('MCP 客户端可以发现两个工具的输入、输出定义', async () => {
   const { tools } = await client.listTools();
@@ -27,6 +28,85 @@ test('MCP 客户端可以发现两个工具的输入、输出定义', async () =
     assert.equal(tool.inputSchema.type, 'object');
     assert.equal(tool.outputSchema.type, 'object');
   }
+});
+
+test('导览卡：字段全过也要揭示未检查的要求，额外字段仍然拦截', async () => {
+  const request = guide();
+  const plan = await prepare(request);
+  assert.deepEqual(plan.coverage, { total: 3, mapped: 2, unmapped_ids: ['Q3'] });
+  assert.match(plan.instruction, /未经证实的年代/);
+  const draft = { period: '年代不详', caption: '这件明代瓷器' };
+  const report = await verify(plan.contract_id, draft);
+  assert.ok(report.checks.every(check => check.status === 'pass'));
+  assert.equal(report.status, 'review');
+  assert.deepEqual(report.coverage.items[2], {
+    ...request.requirements[2], mode: 'unmapped', status: 'review',
+  });
+  const extra = await verify(plan.contract_id, { ...draft, note: '附注' });
+  assert.equal(extra.status, 'fail');
+  assert.equal(extra.checks.at(-1).rule_id, null);
+  assert.equal(extra.coverage.items[2].status, 'review');
+
+  const scoped = await prepare({ ...request, requirements: request.requirements.slice(0, 2) });
+  const scopedReport = await verify(scoped.contract_id, draft);
+  assert.equal(scopedReport.status, 'pass');
+  assert.equal(scopedReport.coverage.total, 2);
+  assert.notEqual(plan.contract_id, scoped.contract_id);
+  const legacy = await prepare({ ...request, requirements: undefined });
+  assert.equal(Object.hasOwn(legacy, 'coverage'), false);
+  assert.equal(Object.hasOwn(await verify(legacy.contract_id, draft), 'coverage'), false);
+});
+
+test('导览卡：人工与自动检查可共享，修正后复核仍然保留', async () => {
+  const request = guide();
+  request.rules.push({ id: 'meaning', field: 'caption', op: 'manual', refs: ['period'],
+    description: '对照馆藏年代检查说明中的暗示。' });
+  request.requirements[2].rule_ids = ['meaning'];
+  request.requirements.push({ id: 'Q4', text: '满足年代和篇幅要求的说明',
+    source: '编辑确认', rule_ids: ['caption-size', 'meaning'] });
+  const plan = await prepare(request);
+  assert.deepEqual(plan.coverage, { total: 4, mapped: 4, unmapped_ids: [] });
+  const bad = await verify(plan.contract_id, { period: '年代不详', caption: '超过'.repeat(8) });
+  assert.deepEqual(bad.coverage.items.map(x => x.mode), ['automatic', 'automatic', 'manual', 'mixed']);
+  assert.deepEqual(bad.coverage.items.map(x => x.status), ['pass', 'fail', 'review', 'fail']);
+  const fixed = await verify(plan.contract_id, { period: '年代不详', caption: '观察瓶身的花纹' });
+  assert.equal(fixed.status, 'review');
+  assert.deepEqual(fixed.coverage.items.map(x => x.status), ['pass', 'pass', 'review', 'review']);
+});
+
+test('非法需求映射、未关联规则和由候选自报的覆盖结果均被拒绝', async () => {
+  const request = guide();
+  const [a, b] = request.requirements;
+  for (const requirements of [[], [a, a, b], [a], [a, b, { ...a, id: 'X', rule_ids: ['unknown'] }],
+    [a, { ...b, rule_ids: ['caption-size', 'caption-size'] }], [a, { ...b, source: ' ' }]]) {
+    const result = await client.callTool({ name: 'verity_prepare', arguments: { ...request, requirements } });
+    assert.equal(result.isError, true);
+  }
+  const { contract_id } = await prepare(request);
+  const fake = await client.callTool({ name: 'verity_verify', arguments: { contract_id, output: {}, coverage: {} } });
+  assert.equal(fake.isError, true);
+});
+
+test('需求绑定从缺值追问到回放全程隔离，修改本地返回值不能补签', () => {
+  const service = createVerifier();
+  const request = guide();
+  delete request.facts[1].value;
+  const missing = service.prepare(request);
+  assert.equal(missing.status, 'needs_input');
+  assert.equal(missing.contract_id, undefined);
+  request.facts[1].value = 12;
+  const plan = service.prepare(request);
+  request.requirements.pop();
+  plan.coverage.unmapped_ids.pop();
+  plan.contract.requirements[2].rule_ids.push('caption-size');
+  const args = { contract_id: plan.contract_id, output: { period: '年代不详', caption: '花纹' } };
+  const first = service.verify(args);
+  first.coverage.items[2].rule_ids.push('caption-size');
+  first.coverage.unmapped_ids.pop();
+  const again = service.verify(args);
+  assert.deepEqual(again.coverage.unmapped_ids, ['Q3']);
+  assert.deepEqual(again.coverage.items[2].rule_ids, []);
+  assert.equal(again.status, 'review');
 });
 
 test('直接回放规范中的补偿邮件样例：追问、拒绝错误、保留人工复核', async () => {

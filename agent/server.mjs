@@ -4,7 +4,7 @@ import {
   createVerifier, prepareInput, prepareOutput, verifyInput, verifyOutput,
 } from './contracts.mjs';
 
-const server = new McpServer({ name: 'verity', version: '0.2.0' });
+const server = new McpServer({ name: 'verity', version: '0.3.0' });
 const verifier = createVerifier();
 
 function handler(run) {
@@ -23,14 +23,14 @@ function handler(run) {
 
 server.registerTool('verity_prepare', {
   title: '准备验收条件',
-  description: 'Supply a goal, sourced facts and field checks. Omit unknown values and ask the returned questions. Bind the ready contract to the user-approved task before generation. A snapshot does not authorize actions.',
+  description: 'Supply a goal, sourced facts and field checks. Register requirements separately to expose coverage gaps. Omit unknown values and ask the returned questions. Confirm the ready contract before generation. A snapshot does not authorize actions.',
   inputSchema: prepareInput,
   outputSchema: prepareOutput,
 }, handler(verifier.prepare));
 
 server.registerTool('verity_verify', {
   title: '核验候选结果',
-  description: 'Check the flat candidate against the same prepared contract. Correct failures and verify again. Route review items to a human. A pass applies only to the listed checks.',
+  description: 'Check a flat candidate against the same prepared contract. Recheck after edits. Unmapped requirements need review even when all checks pass. Without a requirements inventory, pass covers listed checks only.',
   inputSchema: verifyInput,
   outputSchema: verifyOutput,
 }, handler(verifier.verify));

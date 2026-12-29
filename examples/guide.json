@@ -1,0 +1,16 @@
+{
+  "goal": "按馆藏记录起草一件展品的导览卡，年代与说明分栏。",
+  "facts": [
+    { "id": "period", "value": "年代不详", "source": "馆藏表 v2 · A17 · 年代" },
+    { "id": "limit", "value": 12, "source": "版面要求 v1 · 含标点的码点数" }
+  ],
+  "rules": [
+    { "id": "period-match", "field": "period", "op": "equals", "refs": ["period"] },
+    { "id": "caption-size", "field": "caption", "op": "max_length", "refs": ["limit"] }
+  ],
+  "requirements": [
+    { "id": "Q1", "text": "年代栏与馆藏表一致", "source": "编辑简报第 1 条", "rule_ids": ["period-match"] },
+    { "id": "Q2", "text": "说明不超过 12 个码点", "source": "编辑简报第 2 条", "rule_ids": ["caption-size"] },
+    { "id": "Q3", "text": "说明不得暗示未经证实的年代", "source": "编辑简报第 3 条", "rule_ids": [] }
+  ]
+}

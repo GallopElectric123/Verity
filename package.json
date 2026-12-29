@@ -1,6 +1,6 @@
 {
   "name": "verity-workbench",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A local prototype for clarifying requirements and verifying structured results against source data.",
   "scripts": {
