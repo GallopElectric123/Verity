@@ -15,6 +15,8 @@ Verity 帮助用户和 Agent 在生成前约定交付条件，并在交付前逐
 
 **Agent 快速验证**　使用 Node.js 24 和 pnpm 11，在仓库根目录运行 `pnpm install --frozen-lockfile` 和 `pnpm run test:agent`。测试会启动真实的 MCP 客户端和本地子进程，直接读取规范中的示例请求。无需模型密钥或浏览器。
 
+**接入自己的 Agent**　按[接入说明](docs/SPEC.md#接入与运行)配置本地 MCP 服务。支持 Agent Skills 的宿主可选加载 [skills/verity](skills/verity/SKILL.md)，引导 Agent 阅读原文、准备清单、核验和复验。仓库不会自动安装 Skill 或改动宿主配置。
+
 ## 离线网页
 
 “哪个推广渠道表现最好？”按报名人数、转化率、单次报名成本来算，答案可能完全不同。Verity 先让用户选定判断标准，再用同一套规则核对草稿，显示每个错误对应的原文或计算过程。

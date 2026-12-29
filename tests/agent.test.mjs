@@ -30,6 +30,27 @@ test('MCP 客户端可以发现两个工具的输入、输出定义', async () =
   }
 });
 
+test('宿主试用请求：在同一快照内从错误数量修正到可通过的结果', async () => {
+  const plan = await prepare({
+    goal: '给出盘点件数合计',
+    facts: [
+      { id: 'a', value: 100, source: '盘点表第 1 行' },
+      { id: 'b', value: 20, source: '盘点表第 2 行' },
+    ],
+    rules: [{ id: 'count', field: 'total', op: 'sum', refs: ['a', 'b'] }],
+    requirements: [{ id: 'Q1', source: '用户要求', text: '统计两箱总件数', rule_ids: ['count'] }],
+  });
+  const wrong = await verify(plan.contract_id, { total: 200 });
+  assert.equal(wrong.status, 'fail');
+  assert.equal(wrong.coverage.items[0].status, 'fail');
+  assert.equal(wrong.checks[0].expected, 120);
+  const corrected = await verify(plan.contract_id, { total: 120 });
+  assert.equal(corrected.status, 'pass');
+  assert.equal(corrected.coverage.items[0].status, 'pass');
+  assert.equal(corrected.contract_id, wrong.contract_id);
+  assert.notEqual(corrected.run_id, wrong.run_id);
+});
+
 test('导览卡：字段全过也要揭示未检查的要求，额外字段仍然拦截', async () => {
   const request = guide();
   const plan = await prepare(request);
