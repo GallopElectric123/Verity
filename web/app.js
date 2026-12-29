@@ -23,7 +23,7 @@ function toast(message) {
   toastTimer = setTimeout(() => $('toast').hidden = true, 5000);
 }
 function modal(title, content) {
-  $('dialog').innerHTML = `<div class="modal"><div class="between"><h2>${esc(title)}</h2>${btn('close','关闭','X','sm')}</div>${content}</div>`;
+  $('dialog').innerHTML = `<div class="modal"><div class="between"><h2>${esc(title)}</h2>${btn('close','<span class="sr">关闭</span>','X','sm quiet')}</div>${content}</div>`;
   if (!$('dialog').open) $('dialog').showModal();
 }
 async function api(action, body) {
@@ -52,121 +52,120 @@ async function loading(label, job) {
   }
 }
 function nav() {
-  $('nav').innerHTML = `<span class="connection"><i class="dot"></i>${esc(agent)}</span>
-    ${btn('history','历史<span>记录</span>','History')}
-    ${btn('new','新任务','Plus','dark')}`;
+  $('nav').innerHTML = `${btn('history','历史<span>记录</span>','History','quiet')}
+    ${step || brief.request || brief.materials ? btn('new','新任务','Plus','outline') : ''}`;
 }
 function render(n = step, move = true) {
   step = n;
   nav();
+  $('steps').hidden = step === 3;
   $('steps').innerHTML = ['描述任务','澄清需求','确认规则','执行与核验'].map((label,i) =>
-    `${i ? '<div class="line '+(i<=step?'done':'')+'"></div>' : ''}<div class="step ${i === step?'active':i < step?'done':''}">
+    `${i ? '<div class="line '+(i<=step?'done':'')+'"></div>' : ''}<div class="step ${i === step?'active':i < step?'done':''}" ${i===step?'aria-current="step"':''}>
       <span>${i<step? icon('Check'):i+1}</span>${label}</div>`).join('');
   $('app').innerHTML = [inputPage, clarifyPage, planPage, reportPage][step]();
   if (move) window.scrollTo({ top:0 });
 }
-function stage(sym, title, desc) {
-  return `<div class="stage"><div class="tile">${icon(sym)}</div><div><b>${title}</b><small>${desc}</small></div></div>`;
-}
 function inputPage() {
-  return `<div class="grid"><div class="card entry">
-    <h1>你想让 Agent 完成什么？</h1>
-    <p>用自己的话描述任务，Verity 会帮你补齐条件、生成规则并核验结果。</p>
-    <label class="label" for="request">${icon('SquarePen')}任务需求</label>
-    <div class="composer"><textarea id="request" maxlength="3500" rows="4" placeholder="例如，帮我汇总工作坊的开支，按小组列出金额，并提醒我哪些项目超出了预算。">${esc(brief.request)}</textarea>
-      <div class="between"><small class="tabular"><span id="length">${brief.request.length}</span> / 3500</small></div></div>
-    <div class="examples"><small>试试示例</small>${examples.map(([name],i)=>btn('example',name,'','',i)).join('')}</div>
-    <div class="spacer"></div>
-    <div class="between label"><label for="materials">${icon('Files')} 参考资料 <small style="display:inline">选填</small></label>
-      ${btn('upload','导入文件','Upload','link')}<input hidden type="file" accept=".txt,.md,.csv,.json" id="file"></div>
-    <div class="composer source"><textarea id="materials" rows="4" maxlength="18000" placeholder="粘贴原始数据、会议纪要或其他依据。也可以导入 TXT、Markdown、CSV 或 JSON 文件。">${esc(brief.materials)}</textarea>
-      <div class="between"><small class="tabular"><span id="size">${brief.materials.length}</span> / 18000</small></div></div>
-    <div class="actions"><small>${icon('ShieldCheck')} 输入会发给 ${esc(agent)}，核验在本机完成。</small>
+  return `<section class="card entry compose">
+    <div class="between"><h1><label for="request">任务需求</label></h1>
+      ${btn('examples','示例','Lightbulb','sm quiet')}</div>
+    <div class="composer"><textarea id="request" maxlength="3500" rows="4" placeholder="描述你希望 Agent 完成的任务…">${esc(brief.request)}</textarea>
+      <small class="tabular"><span id="length">${brief.request.length}</span> / 3500</small></div>
+    <div class="between"><h2><label for="materials">参考资料 <small>选填</small></label></h2>
+      ${btn('upload','导入文件','Upload','sm quiet')}<input hidden type="file" accept=".txt,.md,.csv,.json" id="file"></div>
+    <div class="composer source"><textarea id="materials" rows="3" maxlength="18000" placeholder="粘贴原文或数据…">${esc(brief.materials)}</textarea>
+      <small class="tabular"><span id="size">${brief.materials.length}</span> / 18000</small></div>
+    <div class="actions"><small>${icon('ArrowUpRight')} 输入将发送至 <span id="agent">${esc(agent)}</span></small>
       ${btn('analyze','分析需求 ' + icon('ArrowRight'),'','primary lg')}</div>
-    </div>
-    <aside class="stack"><div class="card darkcard"><img src="/layers.svg" alt=""><section><h2>让每条要求都有据可查</h2><p>核对交付内容与原始资料，逐项展示通过、失败和仍需判断的部分。</p></section></div>
-    <div class="card"><h2>工作流程</h2>
-      ${stage('MessagesSquare','追问关键信息','只确认会改变结果的歧义与缺口。')}
-      ${stage('ListChecks','确认验收规则','对照原始要求，查看每一项怎么检查。')}
-      ${stage('ScanSearch','生成草稿并逐项核验','展开证据、修改草稿，按原规则复验。')}
-    </div></aside></div>`;
+  </section>`;
 }
-function sources(b=brief) {
-  return `<section class="card sources"><div class="between"><h2>原始依据</h2>${btn('input','调整需求','Pencil','link')}</div>
-    <div class="quote">${esc(b.request)}</div>
+function sources(b=brief, folded=false) {
+  const content = `<div class="quote">${esc(b.request)}</div>
     ${b.materials?`<div class="spacer"></div><h3>参考资料</h3><div class="quote">${esc(b.materials)}</div>`:''}
-    ${b.answers.map(a=>`<div class="sep"></div><small>${esc(a.question)}</small><div class="plain">${esc(a.answer)}</div>`).join('')}</section>`;
+    ${b.answers.map(a=>`<div class="sep"></div><small>${esc(a.question)}</small><div class="plain">${esc(a.answer)}</div>`).join('')}`;
+  if (!folded) return `<section class="card sources"><h2>原始需求</h2>${content}</section>`;
+  return `<details class="card sources"><summary class="row">${icon('Files')}<span class="grow">原始需求与资料</span>${icon('ChevronRight','arrow')}</summary>
+    ${content}${btn('input','调整需求','Pencil','link')}</details>`;
 }
-function heading(title, sub, extra='') {
-  return `<div class="title"><div class="grow"><h1>${esc(title)}</h1><div class="subtitle">${esc(sub)}</div></div>${extra}</div>`;
+function heading(title, extra, status='') {
+  return `<div class="title"><div class="grow"><h1>${esc(title)}</h1>${status}</div><div class="cluster">${extra}</div></div>`;
 }
 function clarifyPage() {
   return `<div class="grid"><section class="card entry">
-    ${badge('需要补充 · '+questions.length+' 项','review','MessageCircleQuestionMark')}<div class="spacer"></div>
-    <h1>确认${questions.length===1?'这个':'几个'}关键细节</h1><p>选择一个建议，或直接填写你的答案。暂不确定时可以说明原因。</p>
-    ${questions.map((q,i)=>`<div class="question"><h3>${i+1}. ${esc(q.question)}</h3>
+    ${questions.map((q,i)=>`<div class="question">
+      <h${i?2:1}><label for="answer${i}">${esc(q.question)}</label></h${i?2:1}>
       <div class="options">${q.options.map((o,j)=>btn('option',esc(o),'','',i+','+j)).join('')}</div>
-      <input id="answer${i}" maxlength="1200" aria-label="回答 ${i+1}" placeholder="输入你的回答…"></div>`).join('')}
-    <div class="actions">${btn('input','返回修改','ArrowLeft','outline')}${btn('answer','生成验收规则 ' + icon('ArrowRight'),'','primary lg')}</div>
+      <input id="answer${i}" maxlength="1200" placeholder="${q.options.length?'自定义回答…':'输入回答…'}"></div>`).join('')}
+    <div class="actions">${btn('input','返回修改','ArrowLeft','quiet')}${btn('answer','生成验收规则 ' + icon('ArrowRight'),'','primary lg')}</div>
     </section>${sources()}</div>`;
 }
 const factList = facts => facts.map(f=>`<small>${icon('FileText')} ${esc(f.source)} · <strong>${esc(f.value)}</strong></small>`).join('');
 function ruleCard(row, contract) {
   const rules = contract.rules.filter(r=>row.rule_ids.includes(r.id));
+  const methods = [...new Set(rules.map(r=>labels[r.op]))].join(' / ');
   return `<details class="req"><summary class="row">
-    <span class="reqid">${esc(row.id)}</span><div class="grow">${esc(row.text)}<small>${rules.map(r=>esc(r.field)).join(' · ')}</small></div>
-    ${badge(rules.length ? rules.map(r=>labels[r.op]).join(' / ') : '未绑定', !rules.length || rules.some(r=>r.op==='manual')?'review':'pass')}${icon('ChevronRight','arrow')}
-    </summary><div class="reqbody">原始要求 · ${esc(row.source)}
-    ${rules.map(r=>`<div class="condition">${esc(r.id)} · ${esc(r.field)} · ${labels[r.op]}</div>
-    ${factList(r.refs.map(id=>contract.facts.find(f=>f.id===id)))}<small>${esc(r.description)}</small>`).join('')}
-    ${rules.length?'':'尚无验收方法，请补充规则或改为人工检查。'}
-    ${rules.length<=1?btn('editRule','调整检查方法','Pencil','link',row.id):btn('json','编辑多条规则','Braces','link')}</div></details>`;
+    <span class="grow">${contract===draft.contract && draft.warnings.some(w=>w.startsWith(row.id+' '))?badge(row.id,'review')+' ':''}${esc(row.text)}</span>
+    ${badge(methods||'未绑定', !rules.length || rules.some(r=>r.op==='manual')?'review':'')}${icon('ChevronRight','arrow')}
+    </summary><div class="reqbody"><small>${esc(row.source)}</small>
+    ${rules.map(r=>`<div class="condition">${esc(r.field)} · ${labels[r.op]}</div>
+    ${factList(r.refs.map(id=>contract.facts.find(f=>f.id===id)))}${r.description && r.description!==row.text?`<small>${esc(r.description)}</small>`:''}`).join('')}
+    ${rules.length<=1?btn('editRule',rules.length?'调整规则':'添加规则','Pencil','link',row.id):btn('json','编辑多条规则','Braces','link')}</div></details>`;
 }
 function planPage() {
   const c = draft.contract;
   const n = c.rules.filter(r=>r.op==='manual').length;
   const gaps = c.requirements.filter(r=>!r.rule_ids.length);
-  return `${heading(draft.title,'逐条展开查看依据和检查方法，确认后锁定本次验收规则。',`<div class="cluster">${btn('editRule','补充要求','Plus','outline')}${btn('json','编辑 JSON','Braces','outline')}</div>`)}
+  return `${heading(draft.title, btn('json','编辑 JSON','Braces','sm quiet')+btn('editRule','补充要求','Plus','outline'))}
     <div class="grid"><section class="card">
-    <div class="between heading"><h2>验收清单 · ${c.requirements.length} 项要求</h2><small>${c.rules.length-n} 条自动检查 · ${n} 条人工检查</small></div>
+    <div class="between heading"><h2>验收规则</h2><small>自动 ${c.rules.length-n} · 人工 ${n}</small></div>
     ${draft.warnings.map(w=>`<div class="notice review">${esc(w)}</div>`).join('')}
-    ${gaps.length?`<div class="notice review">还有 ${gaps.length} 条未绑定，执行后只能保留待审草稿。</div>`:''}
+    ${gaps.length?`<div class="notice review">${gaps.length} 条要求未绑定规则，仅可生成草稿。</div>`:''}
     <div>${c.requirements.map(r=>ruleCard(r,c)).join('')}</div>
-    <div class="actions sticky">${btn('input','返回修改','ArrowLeft','outline')}${btn('run','确认并执行','Play','primary lg')}</div>
-    </section><aside class="stack">${sources()}<div class="card"><div class="between"><h2>交付字段</h2>${btn('instruction','查看指令','CodeXml','link')}</div>
-    <div class="cluster" style="margin-top:13px">${[...new Set(c.rules.map(r=>r.field))].map(f=>badge(f)).join('')}</div>
-    <div class="sep"></div><small>${icon('LockKeyhole')} 确认仅用于生成草稿，不会发送或发布。</small></div></aside></div>`;
+    <div class="actions sticky">${btn('input','返回修改','ArrowLeft','quiet')}${btn('run','确认并执行','Play','primary lg')}</div>
+    </section><aside class="stack">${sources()}<div class="card"><div class="between"><h2>交付字段</h2>${btn('instruction','查看指令','CodeXml','sm quiet')}</div>
+    <div class="cluster fields">${[...new Set(c.rules.map(r=>r.field))].map(f=>badge(f)).join('')}</div></div></aside></div>`;
 }
 
-function summary(items) {
-  const counts = ['pass','review','fail'].map(k=>items.filter(i=>i.status===k).length);
-  const total = items.length;
-  const [p,q] = [counts[0]*100/total, (counts[0]+counts[1])*100/total];
-  return `<div class="summary"><div class="donut" style="--p:${p}%;--q:${q}%"><div><b>${counts[0]}/${total}</b>自动通过</div></div>
-  <div class="grow">${['已通过','待复核','未通过'].map((t,i)=>`<div class="stat"><i class="${['','yellow','red'][i]}"></i>${t}<b>${counts[i]}</b></div>`).join('')}</div></div>`;
-}
 function detail(row, report, note) {
   const checks = report.checks.filter(c=>row.rule_ids.includes(c.rule_id));
-  const status = row.status;
+  const status = note?'pass':row.status;
+  const label = note?'人工确认':row.mode==='unmapped'?'未绑定':statusText[status];
+  const formula = c=>c.evidence.length>1 && typeof c.expected==='number';
   return `<details class="req" ${status==='fail'?'open':''}><summary class="checkhead">
-    <span class="tick ${status}">${icon(icons[status])}</span>
-    <div class="grow">${esc(row.text)}<small>${esc(row.id)} · ${checks.map(c=>esc(c.field)).join(' / ')||'无检查方法'}
-    ${checks.filter(c=>c.evidence.length>1&&typeof c.expected==='number').map(c=>`<span class="eq">　${esc(c.condition)}</span>`).join('')}</small></div>
-    ${badge(note?'已人工确认':row.mode==='unmapped'?'未绑定':statusText[status],note?'pass':status)}${icon('ChevronRight','arrow')}</summary>
-    <div class="reqbody"><small>需求来源 · ${esc(row.source)}</small>
-    ${checks.map(c=>`<div class="condition">${esc(c.rule_id)} · ${esc(c.condition)}</div>
-      <div>实际值　<strong>${esc(JSON.stringify(c.actual))}</strong></div>
+    <span class="tick ${status}" role="img" aria-label="${label}" title="${label}">${icon(note?'ClipboardCheck':icons[status])}</span>
+    <span class="grow">${esc(row.text)}${checks.filter(formula).map(c=>`<small class="eq">${esc(c.condition)}</small>`).join('')}</span>
+    ${row.mode==='unmapped'?badge(label,'review'):''}${icon('ChevronRight','arrow')}</summary>
+    <div class="reqbody"><small>${esc(row.id)} · ${esc(row.source)}</small>
+    ${checks.map(c=>`<div class="condition">${esc(c.field)}${formula(c)||c.condition===row.text?'':' · '+esc(c.condition)}
+      ${checks.length>1?badge(statusText[c.status],c.status):''}</div>
+      <div>实际值　<strong class="${c.status==='fail'?'mismatch':''}">${esc(JSON.stringify(c.actual))}</strong></div>
       ${c.expected!==null?`<div>依据值　<strong>${esc(JSON.stringify(c.expected))}</strong></div>`:''}
-      <div>${esc(c.reason)}</div>${factList(c.evidence)}`).join('')||'请返回规则页补充检查，再重新确认。'}
-    ${note?`<div class="notice pass">人工意见 · ${esc(note)}</div>`:''}</div></details>`;
+      ${c.status==='fail' && c.expected===null?`<div>${esc(c.reason)}</div>`:''}${factList(c.evidence)}`).join('')||'缺少验收规则'}
+    ${note?`<div class="notice pass">复核意见 · ${esc(note)}</div>`:''}</div></details>`;
+}
+function resultsFor(run) {
+  const { report, approval } = run;
+  const items = report.coverage.items;
+  const extra = report.checks.filter(c=>!c.rule_id);
+  const counts = {all:items.length+extra.length, pass:0, review:0, fail:extra.length};
+  for (const i of items) counts[i.status]++;
+  const names = {all:'全部', pass:'通过', review:approval?'人工确认':'待复核', fail:'未通过'};
+  const tabs = Object.keys(counts).filter(k=>counts[k]).map(k=>`<button class="${k}" data-act="filter" data-id="${k}" aria-pressed="${k===filter}">
+    ${names[k]} <b>${counts[k]}</b></button>`).join('');
+  const rows = items.filter(i=>filter==='all'||filter===i.status);
+  // Surface mismatches first, keeping the original order within each group.
+  rows.sort((a,b)=>Number(b.status==='fail')-Number(a.status==='fail'));
+  return `<div class="between"><h2>核验结果</h2>${btn('data','JSON','Braces','sm quiet')}</div>
+    <div class="meter" aria-hidden="true">${['pass','review','fail'].map(k=>`<i class="${k}" style="flex:${counts[k]}"></i>`).join('')}</div>
+    <div class="tabs" role="group" aria-label="按核验状态筛选">${tabs}</div>
+    ${filter==='all'||filter==='fail'?extra.map(c=>`<div class="notice fail">${esc(c.field)} · ${esc(c.reason)}</div>`).join(''):''}
+    <div>${rows.map(i=>detail(i,report,approval?.notes[i.id])).join('')}</div>`;
 }
 function reportPage() {
   const run = showing<0?latest():task.runs[showing];
   const { output, report, approval } = run;
   const { status, coverage, checks } = report;
   const fields = [...new Set([...task.plan.contract.rules.map(r=>r.field),...Object.keys(output)])];
-  const extra = checks.filter(c=>!c.rule_id);
-  const issues = coverage.items.filter(r=>r.status!=='pass');
   const ok = status==='pass'||approval;
   const current = run===latest();
   const body = fields.map(k=>{
@@ -178,28 +177,18 @@ function reportPage() {
       ${task.runs[0]!==run && prev!==v ? `<small class="delta">原稿 · ${esc(prev)}</small>`:''}</div></div>`;
   }).join('');
   const buttons = current?`<div class="actions">${btn('revise','修改草稿','Pencil','outline')}
-    ${status==='fail' && task.repairs<2?btn('repair','Agent 修正并复验','WandSparkles','primary'):''}
+    ${status==='fail' && task.repairs<2?btn('repair','修正并复验','WandSparkles','primary'):''}
     ${coverage.unmapped_ids.length?btn('rules','补充规则','ListPlus','outline'):''}
     ${status==='review'&&!approval&&!coverage.unmapped_ids.length?btn('review','人工复核','ClipboardCheck','primary'):''}
     ${ok?btn('export','导出交付件','Download','primary'):''}</div>
-      ${ok?'<small>交付件包含原始资料与核验记录，请确认分享范围。</small>':''}`:`<div class="actions">${btn('latest','回到当前版本','Undo2','primary')}</div>`;
-  const info = approval?'人工意见已绑定本次运行，原始核验状态保留。':status==='fail'?'存在不符合要求的内容，修正后按原规则复验。':coverage.unmapped_ids.length?'有要求尚未绑定检查，请先补充规则。':status==='review'?'自动检查已完成，仍需人工判断后才能交付。':'已通过当前检查，仅适用于本次确认的范围。';
-  return `${heading(task.title,`${esc(agent)} · ${stamp(run.time)} · ${coverage.mapped}/${coverage.total} 条要求已关联`,
-    `<div class="cluster">${badge(!current?'历史版本':approval?'已人工确认':statusText[status],ok?'pass':status,ok?'CircleCheck':'ClipboardList')}${btn('rules','查看规则','ListChecks','outline')}${btn('trace','运行记录','History','outline')}</div>`)}
+    ${ok?'<small class="privacy">导出含原始资料与核验记录</small>':''}`:`<div class="actions">${btn('latest','返回最新版','Undo2','primary')}</div>`;
+  const state = badge((current?'':'历史版本 · ')+(approval?'已人工确认':statusText[status]),ok?'pass':status);
+  return `${heading(task.title,btn('rules','验收规则','ListChecks','sm quiet')+btn('trace','运行记录','History','sm quiet'),state)}
     <div class="grid report"><div class="stack"><section class="card">
-    <div class="between heading"><h2 class="row">${icon('FileText','section-icon')}${ok?'交付内容':'候选草稿'}</h2>
-    <div class="row">${btn('copy','复制','Copy','sm')}${badge(({run:'Agent 生成',repair:'Agent 修正',verify:'手动修订'})[run.action])}</div></div>
+    <div class="between heading"><h2>${ok?'交付内容':'草稿'}</h2>${btn('copy','复制','Copy','sm quiet')}</div>
     <div class="fields">${body}</div>
-    <div class="notice ${ok?'pass':status}">${icon(ok?'CircleCheck':'Info')}${info}</div>
-    ${buttons}</section>${sources(task.brief)}</div>
-    <section class="card" id="results"><div class="between"><h2>核验报告</h2>${btn('data','查看 JSON','Braces','link')}</div>
-    ${summary(coverage.items)}
-    ${extra.map(c=>`<div class="notice fail">额外字段 · ${esc(c.field)}　${esc(c.reason)}</div>`).join('')}
-    <div class="tabs">${btn('all','全部要求 '+coverage.total,'',filter==='all'?'on':'')}${btn('issues',(approval?'人工确认 ':'待处理 ')+(issues.length+extra.length),'',filter==='issues'?'on':'')}</div>
-    <div>${(filter==='all'?coverage.items:issues).map(i=>detail(i,report,approval?.notes[i.id])).join('')}
-    ${filter!=='all'&&!issues.length?'<div class="quote">已登记的要求均通过。</div>':''}</div>
-    <div class="meta">RUN · ${esc(report.run_id.slice(0,8))}　/　VERITY 0.3</div>
-    </section></div>`;
+    ${buttons}</section>${sources(task.brief,true)}</div>
+    <section class="card" id="results">${resultsFor(run)}</section></div>`;
 }
 
 function useTask(data) {
@@ -216,7 +205,7 @@ function useTask(data) {
 }
 async function analyze() {
   if (!brief.request.trim()) { $('request')?.focus(); return toast('先写下你要交付的内容。'); }
-  await loading(brief.answers.length?'正在整理验收规则':'正在分析需求与依据',async()=>{
+  await loading(brief.answers.length?'正在整理验收规则':'正在分析需求',async()=>{
     const result = await api('plan',brief);
     if (result.status==='clarify') {
       questions = result.questions;
@@ -249,12 +238,12 @@ function editRule(id) {
   const values=(rule?.refs||[]).map(ref=>JSON.stringify(c.facts.find(f=>f.id===ref).value)).join('\n');
   modal(row?'调整检查方法':'补充一条要求',`<div class="edit">
     <label>具体要求<input id="ruleText" maxlength="500" placeholder="例：正文不能承诺赠品" value="${esc(row?.text)}"></label>
-    <label>检查哪个字段<input id="field" list="fields" maxlength="90" placeholder="选择已有字段或输入新字段" value="${esc(rule?.field)}"></label>
+    <label>交付字段<input id="field" list="fields" maxlength="90" placeholder="选择已有字段或输入新字段" value="${esc(rule?.field)}"></label>
     <datalist id="fields">${fields.map(f=>`<option value="${esc(f)}"></option>`).join('')}</datalist>
     <label>检查方法<select id="op">${Object.entries(labels).map(([k,label])=>`<option value="${k}" ${op===k?'selected':''}>${label}</option>`).join('')}</select></label>
-    <div id="params" ${['present','manual'].includes(op)?'hidden':''}><label>比对依据<textarea id="values" rows="3" placeholder="每行填写一个值">${esc(values)}</textarea></label>
-    <p>求和与允许列表可以填写多行。其余方法只填一个值。用双引号保留文本类型，例如 "120"。</p></div>
-    <div class="actions"><small>保存后会生成新快照，需再次确认。</small>${btn('saveRule','保存规则','Check','primary',''+id)}</div>
+    <div id="params" ${['present','manual'].includes(op)?'hidden':''}><label>比对依据<textarea id="values" rows="3" placeholder="每行一个值">${esc(values)}</textarea></label>
+    <p>文本型数字需加双引号，如 "120"。</p></div>
+    <div class="actions"><small>保存后需重新确认</small>${btn('saveRule','保存规则','Check','primary',''+id)}</div>
   </div>`);
 }
 function saveRule() {
@@ -292,11 +281,10 @@ function saveRule() {
   return prepareDraft(c);
 }
 function traceView() {
-  modal('运行记录',`<small>每次修改后使用相同的规则重新核验。保留首稿和最近 11 次运行。</small>
-    <div class="quote meta">快照 ID　${esc(task.plan.contract_id)}</div>
+  modal('运行记录',`<small>保留首稿和最近 11 次运行</small>
     ${task.runs.map((r,i)=>`<button data-act="view" data-id="${i}" class="history">
     <span class="grow">${stamp(r.time)} · ${({run:'Agent 生成',verify:'手动复验',repair:'自动修正'})[r.action]}
-      <small>${esc(r.report.run_id.slice(0,8))}${r===latest()?' · 当前':''}</small></span>${badge(r.approval?'人工确认':statusText[r.report.status],r.report.status)}${icon('ChevronRight')}</button>`).reverse().join('')}`);
+      <small>${esc(r.report.run_id.slice(0,8))}${r===latest()?' · 当前':''}</small></span>${badge(r.approval?'人工确认':statusText[r.report.status],r.approval?'pass':r.report.status)}${icon('ChevronRight')}</button>`).reverse().join('')}`);
 }
 function revise() {
   const fields = [...new Set([...task.plan.contract.rules.map(r=>r.field), ...Object.keys(latest().output)])];
@@ -308,7 +296,7 @@ function revise() {
       `<option value="${k}" ${typeof val===k?'selected':''}>${({string:'文本',number:'数字',boolean:'布尔值',delete:'删除额外字段'})[k]}</option>`).join('')}</select></div>
       <textarea id="val${i}" rows="${String(val).length>30?4:1}" maxlength="8192">${esc(val)}</textarea><br>`;
   }).join('');
-  modal('修改候选草稿',form+`<div class="actions"><small>原有复核意见仅适用于旧版本。</small>${btn('verify','保存并复验','ScanSearch','primary')}</div>`);
+  modal('修改草稿',form+`<div class="actions">${latest().approval?'<small>修改后需重新复核</small>':''}${btn('verify','保存并复验','ScanSearch','primary')}</div>`);
   $('dialog').fields=fields;
 }
 function revisedOutput() {
@@ -347,12 +335,14 @@ async function act(el) {
     history.replaceState(null,'','/'); render(0); return;
   }
   if(a==='history') {
-    modal('历史记录',`<small>此标签页的最近 12 项任务。服务重启或快照过期后无法恢复。</small>
-      ${historyList.map(h=>`<button class="history" data-act="load" data-id="${esc(h.id)}"><span class="grow">${esc(h.title)}<small>${stamp(h.time)}</small></span>${icon('ChevronRight')}</button>`).join('')||'<p class="quote">暂无已执行的任务。</p>'}`);
+    modal('历史记录',`<small>仅限当前标签页，服务重启后失效</small>
+      ${historyList.map(h=>`<button class="history" data-act="load" data-id="${esc(h.id)}"><span class="grow">${esc(h.title)}<small>${stamp(h.time)}</small></span>${icon('ChevronRight')}</button>`).join('')||'<p class="quote">暂无记录</p>'}`);
     return;
   }
   if(a==='load') { $('dialog').close(); return useTask(await api('read',{contract_id:id})); }
+  if(a==='examples') return modal('任务示例',examples.map(([name],i)=>btn('example',esc(name)+icon('ChevronRight'),'','history',i)).join(''));
   if(a==='example') {
+    $('dialog').close();
     const [,request,materials]=examples[id];
     if (($('request').value.trim()||$('materials').value.trim())&&!confirm('用示例替换当前输入？')) return;
     brief={request,materials,answers:[]}; render(0,false); return;
@@ -392,11 +382,11 @@ async function act(el) {
     });
     return prepareDraft(contract);
   }
-  if(a==='json') return modal('编辑验收规则',`<small>保留原始 goal。调整 facts、rules 或 requirements 后系统会检查引用并新建快照。</small><textarea rows="16" id="contract" class="code" spellcheck="false">${esc(JSON.stringify(draft.contract,null,2))}</textarea>
+  if(a==='json') return modal('编辑验收规则',`<small>请保留原始 goal</small><textarea rows="16" id="contract" class="code" spellcheck="false">${esc(JSON.stringify(draft.contract,null,2))}</textarea>
     <div class="actions">${btn('close','取消','','outline')}${btn('save','校验并保存','Check','primary')}</div>`);
   if(a==='save') return prepareDraft(JSON.parse($('contract').value));
   if(a==='instruction') return modal('执行指令',`<pre class="code">${esc(draft.plan.instruction)}</pre>`);
-  if(a==='rules') return modal('本版验收规则',`<small>展开单项查看绑定依据。修改规则会建立新的快照，当前记录仍可从历史中查看。</small>
+  if(a==='rules') return modal('本版验收规则',`<small>修改后需重新执行，原记录保留。</small>
     <div>${task.plan.contract.requirements.map(r=>ruleCard(r,task.plan.contract)).join('')}</div>
     <div class="actions">${btn('close','返回报告','','outline')}${btn('replan','重新确认规则','ListChecks','primary')}</div>`);
   if(a==='replan') return prepareDraft(task.plan.contract);
@@ -406,7 +396,12 @@ async function act(el) {
   if(a==='revise') return revise();
   if(a==='verify') return useTaskAfterDialog(await api('verify',{...ids,output:revisedOutput()}));
   if(a==='repair') return loading('Agent 正在按依据修正',async()=>useTask(await api('repair',ids)));
-  if(a==='issues'||a==='all') {filter=a; render(3,false);return;}
+  if(a==='filter') {
+    filter=id;
+    $('results').innerHTML=resultsFor(run);
+    $('results').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+    return;
+  }
   if(a==='trace') return traceView();
   if(a==='view'||a==='latest') {
     showing=a==='latest'?-1:Number(id); $('dialog').close();filter='all'; render(3); return;
@@ -416,7 +411,7 @@ async function act(el) {
     await navigator.clipboard.writeText(prefix+preview(run));return toast('已复制到剪贴板');
   }
   if(a==='data') return modal('核验报告 JSON',`<pre class="code">${esc(JSON.stringify(run.report,null,2))}</pre>`);
-  if(a==='review') return modal('逐项人工复核',`<small>仅在确认内容符合要求后提交。有问题时先返回修改草稿。</small>
+  if(a==='review') return modal('逐项人工复核',`
     <div class="quote">${esc(preview(run))}</div>${pendingReview().map((item,i)=>`<div class="spacer"></div>
     <label for="reason${i}">${esc(item.text)}</label><small>${esc(item.source)}</small><textarea rows="2" maxlength="500" placeholder="填写判断依据…" id="reason${i}"></textarea>`).join('')}
     <div class="actions">${btn('close','暂不确认','','outline')}${btn('approve','确认本版内容','Check','primary')}</div>`);
@@ -463,5 +458,5 @@ try {
   agent=(await (await fetch('/api/info')).json()).agent;
   const id=new URLSearchParams(location.search).get('task');
   if(id) useTask(await api('read',{contract_id:id}));
-  else { nav(); if (!$('request').value && !$('materials').value) render(0,false); }
+  else if ($('agent')) $('agent').textContent=agent;
 } catch(e) { showError(e); }

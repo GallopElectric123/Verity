@@ -22,7 +22,6 @@ function files() {
     ['/app.js', ['text/javascript', script]],
     ['/style.css', ['text/css', load('style.css')]],
     ['/mark.svg', ['image/svg+xml', load('mark.svg')]],
-    ['/layers.svg', ['image/svg+xml', load('layers.svg')]],
   ]);
 }
 
