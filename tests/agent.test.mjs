@@ -121,6 +121,7 @@ test('直接回放规范中的补偿邮件样例：追问、拒绝错误、保�
   Object.assign(request.facts.find(f => f.id === 'extra'), { value: 20, source: '运营复核单 v3' });
   const ready = await prepare(request);
   assert.equal(ready.status, 'ready');
+  assert.deepEqual(ready.coverage, { total: 4, mapped: 4, unmapped_ids: [] });
   assert.match(ready.instruction, /coins/);
   const bad = await verify(ready.contract_id, candidate.output);
   assert.equal(bad.status, 'fail');
@@ -131,6 +132,7 @@ test('直接回放规范中的补偿邮件样例：追问、拒绝错误、保�
   assert.notEqual(bad.run_id, fixed.run_id);
   assert.equal(fixed.status, 'review');
   assert.deepEqual(fixed.checks.map(c => c.status), ['pass', 'pass', 'review']);
+  assert.deepEqual(fixed.coverage.items.map(item => item.status), ['pass', 'pass', 'review', 'review']);
 });
 
 test('研究引文：一个数字不符就必须指出原文位置', async () => {
