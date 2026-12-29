@@ -74,6 +74,7 @@ pnpm test
 | `agent/contracts.mjs` | 通用输入输出定义、规则、快照与核验报告 |
 | `agent/server.mjs` | 本地 MCP stdio 工具入口 |
 | `tests/agent.test.mjs` | 接口、跨场景、缺失证据、非法请求与快照隔离测试 |
+| [evals/promptfooconfig.yaml](evals/promptfooconfig.yaml) | [可选的 Promptfoo 离线评测](docs/REUSE.md#复跑离线评测)，使用固定输入验证六种预期结果，无需模型密钥 |
 | `tests/workflow.cjs` | 两个场景的流程、异常输入、报告下载和不同屏幕宽度 |
 | `tests/recheck.cjs` | 更改口径复验、导入 CSV、并列、零报名和字段缺失 |
 

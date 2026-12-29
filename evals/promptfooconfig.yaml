@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Verity local verifier regression
+prompts:
+  - '{{input}}'
+providers:
+  - id: file://./verity-provider.mjs
+defaultTest:
+  assert:
+    - type: is-json
+      value:
+        type: object
+        required: [status]
+        properties:
+          status:
+            enum: [needs_input, pass, fail, review]
+tests:
+  - description: 正确的汇总值可以通过
+    vars:
+      input: '{"task":"inventory","output":{"total":120}}'
+    assert:
+      - type: equals
+        value: {status: pass, checks: [[count, pass, 120]], gaps: []}
+  - description: 文本形式的数字不得通过
+    vars:
+      input: '{"task":"inventory","output":{"total":"120"}}'
+    assert:
+      - type: equals
+        value: {status: fail, checks: [[count, fail, 120]], gaps: []}
+  - description: 汇总值有误
+    vars:
+      input: '{"task":"inventory","output":{"total":200}}'
+    assert:
+      - type: equals
+        value: {status: fail, checks: [[count, fail, 120]], gaps: []}
+  - description: 盘点记录不全，只问缺失的那一箱
+    vars:
+      input: '{"task":"incomplete"}'
+    assert:
+      - type: equals
+        value: {status: needs_input, missing: [b]}
+  - description: 规则全部通过，未检查的要求仍阻止自动交付
+    vars:
+      input: '{"task":"guide","output":{"period":"年代不详","caption":"这件明代瓷器"}}'
+    assert:
+      - type: equals
+        value:
+          status: review
+          checks: [[period-match, pass, 年代不详], [caption-size, pass, 12]]
+          gaps: [Q3]
+  - description: 已知错误优先，保留未检查项
+    vars:
+      input: '{"task":"guide","output":{"period":"明代","caption":"花纹"}}'
+    assert:
+      - type: equals
+        value:
+          status: fail
+          checks: [[period-match, fail, 年代不详], [caption-size, pass, 12]]
+          gaps: [Q3]
