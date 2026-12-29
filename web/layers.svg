@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 196" fill="none">
+<defs>
+<pattern id="p" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="#9affdb" opacity=".25"/></pattern>
+<linearGradient id="a" x2=".85" y2="1"><stop stop-color="#9ffadd"/><stop offset="1" stop-color="#2ab398"/></linearGradient>
+<linearGradient id="b" x2=".7" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#d9fff0"/></linearGradient>
+<path id="plane" d="M125 65q-7-4 0-8l80-41q6-3 12 0l80 41q7 4 0 8l-80 42q-6 3-12 0Z"/>
+</defs>
+<path fill="url(#p)" d="M0 0h420v196H0z"/>
+<g stroke="#61dcb5" stroke-opacity=".52" stroke-linejoin="round">
+<path d="M0 75h43l90 47m-40 64 62-33m126-25 54 26h88M-4 146h84l40-21M322 29l-49 25m10 26 44-20h100" stroke-dasharray="4 4"/>
+<path d="m78 114 126 65q6 3 12 0l126-65-132-69z" opacity=".45"/>
+<use href="#plane" y="55" fill="#135950" stroke-width="1.5"/>
+<use href="#plane" y="44" fill="#1e806c"/>
+<use href="#plane" y="26" fill="url(#a)"/>
+<use href="#plane" y="20" fill="#63dcb7"/>
+<use href="#plane" y="5" fill="#75c7b0"/>
+<use href="#plane" fill="url(#b)" stroke="#fff"/>
+</g>
+<path stroke="#96cabb" stroke-width="5" stroke-linecap="round" d="m165 59 49-25m-35 33 64-33m-49 41 51-26" transform="translate(-3 3)"/>
+<g fill="#a0f5cf"><circle cx="42" cy="75" r="3"/><circle cx="334" cy="154" r="3"/><circle cx="322" cy="29" r="3"/><circle cx="81" cy="146" r="2.8"/></g>
+<circle cx="270" cy="99" r="26" fill="#005249" opacity=".3"/>
+<circle cx="270" cy="94" r="25" fill="#65eaba" stroke="#effff9" stroke-width="2"/>
+<path d="m259 94 8 8 15-17" stroke="#09453d" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5"/>
+</svg>

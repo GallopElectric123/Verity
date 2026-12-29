@@ -4,9 +4,10 @@
   "private": true,
   "description": "A local prototype for clarifying requirements and verifying structured results against source data.",
   "scripts": {
+    "start": "node web/server.mjs",
     "build": "node build.cjs",
     "test:agent": "node --test tests/agent.test.mjs tests/host.test.mjs",
-    "test:web": "node tests/workflow.cjs && node tests/recheck.cjs",
+    "test:web": "node tests/workbench.mjs && node tests/workflow.cjs && node tests/recheck.cjs",
     "test": "pnpm run test:agent && pnpm run test:web"
   },
   "devDependencies": {
