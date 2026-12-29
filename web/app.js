@@ -181,7 +181,8 @@ function reportPage() {
     ${status==='fail' && task.repairs<2?btn('repair','Agent 修正并复验','WandSparkles','primary'):''}
     ${coverage.unmapped_ids.length?btn('rules','补充规则','ListPlus','outline'):''}
     ${status==='review'&&!approval&&!coverage.unmapped_ids.length?btn('review','人工复核','ClipboardCheck','primary'):''}
-    ${ok?btn('export','导出交付件','Download','primary'):''}</div>`:`<div class="actions">${btn('latest','回到当前版本','Undo2','primary')}</div>`;
+    ${ok?btn('export','导出交付件','Download','primary'):''}</div>
+      ${ok?'<small>交付件包含原始资料与核验记录，请确认分享范围。</small>':''}`:`<div class="actions">${btn('latest','回到当前版本','Undo2','primary')}</div>`;
   const info = approval?'人工意见已绑定本次运行，原始核验状态保留。':status==='fail'?'存在不符合要求的内容，修正后按原规则复验。':coverage.unmapped_ids.length?'有要求尚未绑定检查，请先补充规则。':status==='review'?'自动检查已完成，仍需人工判断后才能交付。':'已通过当前检查，仅适用于本次确认的范围。';
   return `${heading(task.title,`${esc(agent)} · ${stamp(run.time)} · ${coverage.mapped}/${coverage.total} 条要求已关联`,
     `<div class="cluster">${badge(!current?'历史版本':approval?'已人工确认':statusText[status],ok?'pass':status,ok?'CircleCheck':'ClipboardList')}${btn('rules','查看规则','ListChecks','outline')}${btn('trace','运行记录','History','outline')}</div>`)}
@@ -395,10 +396,10 @@ async function act(el) {
     <div class="actions">${btn('close','取消','','outline')}${btn('save','校验并保存','Check','primary')}</div>`);
   if(a==='save') return prepareDraft(JSON.parse($('contract').value));
   if(a==='instruction') return modal('执行指令',`<pre class="code">${esc(draft.plan.instruction)}</pre>`);
-  if(a==='rules') {
-    await prepareDraft(task.plan.contract);
-    return;
-  }
+  if(a==='rules') return modal('本版验收规则',`<small>展开单项查看绑定依据。修改规则会建立新的快照，当前记录仍可从历史中查看。</small>
+    <div>${task.plan.contract.requirements.map(r=>ruleCard(r,task.plan.contract)).join('')}</div>
+    <div class="actions">${btn('close','返回报告','','outline')}${btn('replan','重新确认规则','ListChecks','primary')}</div>`);
+  if(a==='replan') return prepareDraft(task.plan.contract);
   if(a==='run') return loading('Agent 正在生成并核验',async()=>useTask(await api('run',{contract_id:draft.plan.contract_id,confirm:true})));
   const run=showing<0?latest():task.runs[showing];
   const ids={contract_id:task.plan.contract_id,run_id:latest().report.run_id};

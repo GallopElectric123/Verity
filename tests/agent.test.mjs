@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createVerifier } from '../agent/contracts.mjs';
+import { workflow } from '../agent/workflow.mjs';
 
 const client = new Client({ name: 'verity-acceptance', version: '0.3.0' });
 const server = fileURLToPath(new URL('../agent/server.mjs', import.meta.url));
@@ -20,6 +21,32 @@ async function call(name, input) {
 const prepare = input => call('verity_prepare', input);
 const verify = (contract_id, output) => call('verity_verify', { contract_id, output });
 const guide = () => JSON.parse(readFileSync(new URL('../examples/guide.json', import.meta.url), 'utf8'));
+
+test('同一份输入经网页宿主与 MCP stdio，检查结果和遗漏项逐项相同', async () => {
+  const contract = guide();
+  const outputs = [
+    { period: '年代不详', caption: '有花纹' },
+    { period: '唐代', caption: '有花纹', extra: true },
+    { caption: '' },
+  ];
+  const dispatch = workflow(async () => outputs[0]);
+  const web = await dispatch('prepare', { title: '导览卡', brief: { request: contract.goal }, contract });
+  const mcp = await prepare(contract);
+  assert.deepEqual(web.contract, mcp.contract);
+  assert.equal(web.instruction, mcp.instruction);
+  let run;
+  for (const output of outputs) {
+    const input = { contract_id: web.contract_id };
+    const result = run
+      ? await dispatch('verify', { ...input, output, run_id: run.run_id })
+      : await dispatch('run', { ...input, confirm: true });
+    run = result.runs.at(-1).report;
+    const remote = await verify(mcp.contract_id, output);
+    assert.deepEqual(run.checks, remote.checks);
+    assert.deepEqual(run.coverage, remote.coverage);
+    assert.equal(run.status, remote.status);
+  }
+});
 
 test('MCP 客户端可以发现两个工具的输入、输出定义', async () => {
   const { tools } = await client.listTools();

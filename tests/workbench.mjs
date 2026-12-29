@@ -65,6 +65,11 @@ try {
   await click('run');
   await button('repair').waitFor();
   const url=p.url();
+  await click('rules');
+  await p.locator('dialog .req').first().locator('summary').click();
+  await click('close');
+  assert.equal(p.url(),url);
+  assert.deepEqual(await p.locator('use').evaluateAll(nodes=>nodes.filter(n=>!document.getElementById(n.getAttribute('href').slice(1))).map(n=>n.getAttribute('href'))),[]);
   await widths();
   await p.setViewportSize({width:390,height:844});
   assert.ok((await p.locator('h1').boundingBox()).width>260);

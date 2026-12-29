@@ -1,6 +1,8 @@
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
 import { icons } from 'lucide';
 import { z } from 'zod';
 import { agentName } from '../agent/runner.mjs';
@@ -9,12 +11,14 @@ import { workflow } from '../agent/workflow.mjs';
 function files() {
   const load = file => readFileSync(new URL(file, import.meta.url), 'utf8');
   const script = load('app.js');
-  const symbols = [...new Set([...script.matchAll(/\b[A-Z][a-zA-Z0-9]+/g)].map(m => m[0]))]
+  const iconPath = createRequire(import.meta.url).resolve('lucide');
+  const license = readFileSync(resolve(dirname(iconPath), '../../LICENSE'), 'utf8');
+  const symbols = [...new Set([...script.matchAll(/\b[A-Z][a-zA-Z0-9]*/g)].map(m => m[0]))]
     .filter(n => Object.hasOwn(icons, n))
     .map(n => '<symbol id="' + n + '" viewBox="0 0 24 24">' + icons[n].map(([tag, attrs]) =>
       '<' + tag + ' ' + Object.entries(attrs).map(([k, v]) => k + '="' + v + '"').join(' ') + '/>').join('') + '</symbol>').join('');
   return new Map([
-    ['/', ['text/html', load('index.html').replace('<!--icons-->', () => symbols)]],
+    ['/', ['text/html', load('index.html').replace('<!--icons-->', () => symbols + '<!--\n' + license + '\n-->')]],
     ['/app.js', ['text/javascript', script]],
     ['/style.css', ['text/css', load('style.css')]],
     ['/mark.svg', ['image/svg+xml', load('mark.svg')]],
