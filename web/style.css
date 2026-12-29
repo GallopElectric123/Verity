@@ -128,6 +128,8 @@ details[open]>summary .arrow{transform:rotate(90deg)}
 .tick svg{height:14px;width:14px;stroke-width:2.4}
 .meter{display:flex;border-radius:6px;margin-top:15px;height:5px;overflow:hidden}
 .meter i{background:currentColor}
+.tabs .approved{color:var(--green)}
+.meter .approved{color:#4bb89f}
 .tabs{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 0;border-bottom:1px solid var(--edge)}
 .tabs button{background:none;padding:10px 3px 11px;border:0;border-bottom:2px solid transparent;border-radius:0;font-weight:500;font-size:14px;gap:6px}
 .tabs button.all{color:var(--ink)}
@@ -206,7 +208,7 @@ dialog::backdrop,#busy{background:#122f3044;backdrop-filter:blur(4px)}
   #steps{gap:6px;margin:19px 4px}
   .card,.card.entry,.modal,details.sources{padding:16px}
   nav button{padding:7px;font-size:13px}
-  nav button span{display:none}
+  nav button span span{display:none}
   .compose .actions{flex-direction:column;gap:12px}
   .compose .actions .lg{width:100%}
   .compose h1{font-size:20px}

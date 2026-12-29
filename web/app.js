@@ -52,7 +52,7 @@ async function loading(label, job) {
   }
 }
 function nav() {
-  $('nav').innerHTML = `${btn('history','历史<span>记录</span>','History','quiet')}
+  $('nav').innerHTML = `${btn('history','<span>历史<span>任务</span></span>','History','quiet')}
     ${step || brief.request || brief.materials ? btn('new','新任务','Plus','outline') : ''}`;
 }
 function render(n = step, move = true) {
@@ -149,14 +149,15 @@ function resultsFor(run) {
   const extra = report.checks.filter(c=>!c.rule_id);
   const counts = {all:items.length+extra.length, pass:0, review:0, fail:extra.length};
   for (const i of items) counts[i.status]++;
-  const names = {all:'全部', pass:'通过', review:approval?'人工确认':'待复核', fail:'未通过'};
-  const tabs = Object.keys(counts).filter(k=>counts[k]).map(k=>`<button class="${k}" data-act="filter" data-id="${k}" aria-pressed="${k===filter}">
+  const names = {all:'全部', pass:approval?'自动通过':'通过', review:approval?'人工确认':'待复核', fail:'未通过'};
+  const tone = k=>k==='review'&&approval?'approved':k;
+  const tabs = Object.keys(counts).filter(k=>counts[k]).map(k=>`<button class="${tone(k)}" data-act="filter" data-id="${k}" aria-pressed="${k===filter}">
     ${names[k]} <b>${counts[k]}</b></button>`).join('');
   const rows = items.filter(i=>filter==='all'||filter===i.status);
   // Surface mismatches first, keeping the original order within each group.
   rows.sort((a,b)=>Number(b.status==='fail')-Number(a.status==='fail'));
   return `<div class="between"><h2>核验结果</h2>${btn('data','JSON','Braces','sm quiet')}</div>
-    <div class="meter" aria-hidden="true">${['pass','review','fail'].map(k=>`<i class="${k}" style="flex:${counts[k]}"></i>`).join('')}</div>
+    <div class="meter" aria-hidden="true">${['pass','review','fail'].map(k=>`<i class="${tone(k)}" style="flex:${counts[k]}"></i>`).join('')}</div>
     <div class="tabs" role="group" aria-label="按核验状态筛选">${tabs}</div>
     ${filter==='all'||filter==='fail'?extra.map(c=>`<div class="notice fail">${esc(c.field)} · ${esc(c.reason)}</div>`).join(''):''}
     <div>${rows.map(i=>detail(i,report,approval?.notes[i.id])).join('')}</div>`;
@@ -335,7 +336,7 @@ async function act(el) {
     history.replaceState(null,'','/'); render(0); return;
   }
   if(a==='history') {
-    modal('历史记录',`<small>仅限当前标签页，服务重启后失效</small>
+    modal('历史任务',`<small>仅限当前标签页，服务重启后失效</small>
       ${historyList.map(h=>`<button class="history" data-act="load" data-id="${esc(h.id)}"><span class="grow">${esc(h.title)}<small>${stamp(h.time)}</small></span>${icon('ChevronRight')}</button>`).join('')||'<p class="quote">暂无记录</p>'}`);
     return;
   }

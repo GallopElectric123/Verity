@@ -106,6 +106,7 @@ try {
   await click('approve');
   await button('export').waitFor();
   await filterBy('review');
+  assert.equal(await p.locator('.tabs .approved[aria-pressed=true]').count(),1);
   assert.match(await p.locator('#results .tabs').innerText(),/人工确认/);
   assert.doesNotMatch(await p.locator('#results .tabs').innerText(),/待复核/);
   const download=p.waitForEvent('download');
